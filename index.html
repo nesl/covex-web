@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COVEX: Stateful Distributed Vision-Language Inference for Mobile CPS Applications</title>
+<meta name="description" content="COVEX jointly schedules query admission and device-evidence management for vision-language inference on a cloud accelerator shared by a fleet of cyber-physical devices.">
+<meta name="keywords" content="vision-language models, continuous sensing, device-cloud distributed inference, deadline-aware scheduling, KV cache, cyber-physical systems">
+<meta name="author" content="Pragya Sharma, Kang Yang, Mani Srivastava">
+<link rel="canonical" href="https://nesl.github.io/covex-web/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="COVEX: Stateful Distributed Vision-Language Inference for Mobile CPS Applications">
+<meta property="og:description" content="Joint scheduling of query admission and device-evidence management for vision-language inference on a shared cloud accelerator.">
+<meta property="og:url" content="https://nesl.github.io/covex-web/">
+<meta property="og:image" content="https://nesl.github.io/covex-web/assets/fig/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=3">
+</head>
+<body>
+
+<!-- ======================= HEADER ======================= -->
+<header class="masthead">
+  <div class="container">
+    <h1>COVEX</h1>
+    <p class="subtitle">Stateful Distributed Vision-Language Inference for Mobile CPS Applications</p>
+    <p class="authors">
+      <a href="https://sharma-pragya.github.io">Pragya Sharma</a>
+      <span>Kang Yang</span>
+      <a href="https://www.ee.ucla.edu/mani-srivastava/">Mani Srivastava</a>
+    </p>
+    <p class="affil">University of California, Los Angeles</p>
+    <p class="venue">Manuscript under review</p>
+    <div class="buttons">
+      <a class="btn disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15zm0 3h5v1.5H8V18z"/></svg>
+        Paper (coming soon)
+      </a>
+      <a class="btn disabled" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        Code (coming soon)
+      </a>
+      <a class="btn" href="#citation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h4v4H8.5c0 1.7.8 2.8 2.5 3.2V16c-2.9-.4-4-2.4-4-5V7zm7 0h4v4h-2.5c0 1.7.8 2.8 2.5 3.2V16c-2.9-.4-4-2.4-4-5V7z"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= NAV ======================= -->
+<nav class="nav" aria-label="Sections">
+  <div class="container wide">
+    <span class="brand">COVEX</span>
+    <a href="#abstract">Abstract</a>
+    <a href="#motivation">Motivation</a>
+    <a href="#design">Design</a>
+    <a href="#results">Results</a>
+    <a href="#additional">Additional Results</a>
+    <a href="#testbed">Testbed</a>
+    <a href="#reproducibility">Reproducibility</a>
+    <a href="#citation">Citation</a>
+    <span class="spacer"></span>
+    <button class="theme-toggle" id="theme-toggle" type="button">Dark</button>
+  </div>
+</nav>
+
+<!-- ======================= TEASER + ABSTRACT ======================= -->
+<section id="abstract">
+  <div class="container">
+    <figure class="teaser">
+      <div class="fig-frame">
+        <img class="zoomable" src="assets/fig/Fig01_teaser.svg" alt="Horizontal bar chart of correct, on-time responses gained over the on-device VLM with 20 devices, seed 4, for 13 policies shaded as stateful or stateless. COVEX gains 67, Mooncake 25, the confidence cascade 17, AttentionStore minus 1, LLF minus 3, and the other eight baselines minus 2. An arrow between COVEX and Mooncake marks 2.7 times.">
+      </div>
+      <figcaption><b>Figure 1.</b> Correct, on-time responses gained over the on-device VLM by various policies with 20 devices (seed 4). COVEX extracts 2.7&times; more of the cloud's benefit than any baseline.</figcaption>
+    </figure>
+
+    <div class="abstract">
+      <p class="section-label">Abstract</p>
+      <p>Continuously-sensing physical systems increasingly rely on vision-language models (VLMs) to answer visual queries under stringent accuracy and latency requirements. In typical deployments, each device executes a compact VLM locally while sharing a substantially larger model hosted in the cloud. The cloud-hosted model offers several advantages, including richer perception, earlier event detection, and the capacity to retain each device's sensing history as a reusable key-value (KV) cache. We refer to this cache as the device's evidence. However, these advantages diminish when many devices share the cloud. Retained evidence occupies accelerator memory, and evidence that is evicted or accumulated while a device is offline must be recomputed, delaying every query queued behind it. Existing systems address query admission and evidence management largely in isolation. We present COVEX, a framework that jointly schedules query admission and device-evidence management, valuing each action by the timely cloud assistance it provides over each device's own response. COVEX integrates per-device deficit accounting for fleet-wide fairness, a load-aware belief over cached evidence, and counterfactual evaluation of evidence-state actions. COVEX attains 2.7&times; the gain in correct-by-deadline responses of the strongest baselines while delivering the highest accelerator goodput. It retains these advantages under varied deployment and runtime conditions, such as shorter query deadlines, larger fleets, and network outages. COVEX therefore makes shared cloud-hosted VLMs practical for real-time cyber-physical deployments.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MOTIVATION ======================= -->
+<section id="motivation" class="alt">
+  <div class="container">
+    <h2>Motivation</h2>
+    <p>Vision-language models increasingly enable continuously-sensing cyber-physical systems to interpret their surroundings and to answer natural-language queries over live sensor streams. A dashcam must judge whether an unfolding scene is developing into a collision (alert), a mobile robot may need to recall where it observed an object several minutes earlier (recall), and an assistive camera must answer a question about the scene in front of its user (assistance). The utility of each response is bounded in time. A collision warning that arrives after the impact, or a recall response that arrives after the robot's action deadline, is correct but no longer actionable.</p>
+    <p>A natural architecture pairs a compact VLM on each device with a substantially larger VLM hosted on a shared cloud accelerator. Because the device always produces its own response, cloud inference is an opportunity to improve a response the device already holds. Model size and memory resources contribute to response quality in different ways. On stateless scene questions, the cloud model, Qwen3-VL-32B, responds correctly to 71% of queries against 62% for the 4B on-device model, and on collision anticipation it reaches an average precision of 0.72 against 0.62. On recall queries that require a longer history, the on-device model responds correctly to 16% from its recent window, whereas the cloud model responds correctly to 54% from the full evidence.</p>
+
+    <figure>
+      <div class="fig-frame stack">
+        <div class="fig-row">
+          <img class="zoomable" src="assets/fig/Fig02_a.svg" style="width:46%" alt="Bar chart with error bars comparing the 4B device VLM and the 32B cloud VLM: recall accuracy 0.16 against 0.54, alert average precision 0.62 against 0.72, assistance accuracy 0.62 against 0.71.">
+          <img class="zoomable" src="assets/fig/Fig02_b.svg" style="width:44%" alt="Line chart of recall first-token time against history length. Cold evidence rises to about 7.7 seconds near 28k tokens, passing 2.7 seconds at 11k tokens and the 3 second deadline near 12k tokens; warm evidence stays between about 0.15 and 0.63 seconds, 0.25 seconds near 11k tokens; a restore from host memory at 11k tokens takes 0.17 seconds.">
+        </div>
+      </div>
+      <figcaption><b>Figure 2.</b> (a) Accuracy of the device and cloud VLMs by query type. (b) Recall first-token time versus history length for warm and cold evidence.</figcaption>
+    </figure>
+
+    <p>The cost of using this evidence depends on where it resides at the time of a query. Evidence resident in GPU memory adds little latency, and evidence that is offloaded to host memory must first be copied back, which adds a modest delay. However, evidence that has been evicted must be rebuilt from the raw frames, which for 11k tokens takes 2.7&nbsp;s and by itself consumes most of a 3&nbsp;s recall deadline. When the accelerator is shared by a fleet, a decision made for one device alters the outcome for others.</p>
+
+    <figure>
+      <div class="fig-frame">
+        <img class="zoomable" src="assets/fig/timing.png" style="width:100%;max-width:620px" alt="Illustrative schedule of a recall query with cold evidence and an alert query. In arrival order, the rebuild makes both late. Warming ahead serves both on time. Keeping the recall on the device saves the alert.">
+      </div>
+      <figcaption><b>Figure 3.</b> Illustrative schedule of a cold-evidence recall and an alert. (a) The rebuild makes both late. (b) Warming ahead serves both on time. (c) Keeping the recall on the device saves the alert.</figcaption>
+    </figure>
+
+    <h3>Challenges</h3>
+    <ol class="challenges">
+      <li>A cloud response contributes only when it arrives before the deadline and improves on the device's own response, yet the correctness of neither response is known when the query is admitted.</li>
+      <li>A commodity serving engine manages its own KV cache, so the scheduler cannot pin the evidence of a device in accelerator memory, receives no authoritative record of where each device's evidence resides, and may find prepared evidence evicted within seconds under memory pressure.</li>
+      <li>Rebuilding the evidence of one device occupies the accelerator immediately and delays the queries of other devices, whereas the benefit materializes only if that device issues a query before its evidence is evicted.</li>
+      <li>The fleet combines stateless queries, such as assistance, with stateful queries, such as alerts and recall. These tasks share no common quality scale and differ widely in arrival rate, so an aggregate objective favors the densest workloads at the expense of individual devices.</li>
+      <li>Devices continue to sense while disconnected, and when several reconnect simultaneously, the prefill required to rebuild their evidence competes with the queries of every connected device.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ======================= DESIGN ======================= -->
+<section id="design">
+  <div class="container">
+    <p class="section-label">Design</p>
+    <h2>COVEX <span class="expansion">(<b>CO</b>unterfactual <b>V</b>alue-Aware <b>EX</b>ecution)</span></h2>
+    <p>COVEX is a policy framework that jointly schedules query admission and device-evidence management for VLM inference on a shared accelerator, operating over an unmodified serving engine. It values each action by the timely improvement it delivers over the device's own response, and it interacts with the engine only through ordinary inference requests and the per-request telemetry that the engine already exposes.</p>
+  </div>
+  <div class="container wide">
+    <figure>
+      <div class="fig-frame scroll">
+        <img class="zoomable wide" src="assets/fig/system.png" style="width:100%" alt="System diagram. CPS devices with on-device VLMs send queries over a network link to the remote server. COVEX holds a residency belief, booked work and a service-deficit ledger, which feed a deficit-weighted timely value used by predictive admission and the counterfactual evidence planner. These act on an unmodified serving engine with a shared cloud VLM and per-device evidence held in GPU, host or cold tiers. Completion telemetry returns to COVEX.">
+      </div>
+      <figcaption><b>Figure 4.</b> COVEX runs beside an unmodified serving engine. Devices send queries and sensor frames to COVEX (1), which forwards admitted queries and evidence actions to the engine (2) and updates its per-device state from completion telemetry (3). Cloud responses return to the devices (4).</figcaption>
+    </figure>
+  </div>
+  <div class="container">
+    <div class="mech">
+      <div>
+        <h4>Deficit-weighted valuation <span class="ref">C1, C4</span></h4>
+        <p>Every decision is measured in on-time cloud responses. The value of an action is its gain in on-time probability for the query it concerns, minus the loss it causes to every request in flight, each weighted by its device's shortfall from its own service target.</p>
+      </div>
+      <div>
+        <h4>Residency belief and booking <span class="ref">C2</span></h4>
+        <p>COVEX estimates the fraction of each device's evidence that the engine will serve warm and corrects the estimate with the cached-token count the engine reports after every completion. Each request is booked when sent, so the queue ahead of a new request includes the uncached prefill of all work in flight.</p>
+      </div>
+      <div>
+        <h4>Counterfactual evidence planner <span class="ref">C3</span></h4>
+        <p>In every epoch and for each device, the planner compares the action that admission alone would produce, Keep, with Refresh, Warm, Reload and Hold, and replaces Keep only when the best alternative exceeds it by a margin scaled by the device's deficit weight.</p>
+      </div>
+      <div>
+        <h4>Predictive admission</h4>
+        <p>COVEX predicts the first-token time of each query from the residency belief and the booked work. It admits the query if the prediction falls within the deadline, defers it if it may become feasible, and otherwise rejects it, which costs nothing because the device's own response still stands.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= RESULTS ======================= -->
+<section id="results" class="alt">
+  <div class="container wide">
+    <p class="section-label">Evaluation</p>
+    <h2>Results</h2>
+    <p class="muted" style="max-width:var(--measure)">COVEX is compared against twelve policies from datacenter serving, KV-cache management, and device&ndash;cloud and streaming VLM systems. Each policy is evaluated by the number of correct responses it delivers by the deadline, reported as its gain over a device-only configuration in which every query keeps the device response. Unless stated otherwise, values are means of three workload seeds. Read more opens the full result; select a plot to enlarge it.</p>
+
+    <div class="filters" role="group" aria-label="Filter results" data-target="main-cards">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" type="button" data-filter="e2e" aria-pressed="false">End-to-end</button>
+      <button class="chip" type="button" data-filter="robust" aria-pressed="false">Robustness</button>
+      <button class="chip" type="button" data-filter="eff" aria-pressed="false">Efficiency</button>
+      <button class="chip" type="button" data-filter="comp" aria-pressed="false">Components</button>
+      <button class="chip" type="button" data-filter="live" aria-pressed="false">Deployment</button>
+    </div>
+
+    <div class="cards" id="main-cards">
+
+      <!-- 1 -->
+      <article class="card" data-cat="e2e">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-covex"></i>COVEX</span><span><i class="sw line k-moon"></i>Mooncake</span><span><i class="sw line k-casc"></i>Confidence cascade</span><span><i class="sw line k-llf"></i>LLF</span><span><i class="sw dash k-grey"></i>1&nbsp;s alert deadline</span><span><i class="sw dot k-grey"></i>3&nbsp;s recall deadline</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/Fig06_a.svg" alt="Median first-token time over the run with 32 devices, seed 4, on a log axis with lines at 1 and 3 seconds. COVEX stays below 0.7 seconds throughout; Mooncake settles near 4 seconds and LLF near 2 seconds; the confidence cascade grows past 400 seconds."></div>
+        </div>
+        <div class="body">
+          <div class="tag">End-to-end</div>
+          <h3>End-to-end performance</h3>
+          <p class="setting">32 devices; gains and alert attainment are means of three seeds, the time series is seed 4</p>
+          <p class="caption muted">(a) Median first-token time over the run with 32 devices (seed 4).</p>
+          <p>With 32 CPS devices, COVEX delivers 84 more correct responses than the device-only configuration, whereas Mooncake, the strongest baseline, adds 6.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>The remaining baselines stay within two responses of the device-only configuration, i.e., their cloud responses almost never replace a device response before the deadline. Most of the gain of COVEX comes from recall queries. COVEX is also the only policy that still delivers on-time cloud responses to alert queries at this fleet size, with an alert attainment of 0.23 against at most 0.005 for every baseline.</p>
+            <p>At this fleet size, the prefill demand of the fleet exceeds the capacity of the accelerator. Most baselines forward every query they receive, so their queues grow until the first-token time exceeds the deadline of nearly every recall and alert query. Mooncake rejects queries that it predicts will miss their deadlines, yet it sustains a queue of about 4&nbsp;s ahead of the first token, so its predictions admit far more work than the accelerator can complete in time. Predictive admission in COVEX predicts the first-token time of each query from the residency belief and the booked work of every request in flight, and rejects the query when the prediction exceeds its deadline. This keeps the median first-token time of COVEX well below the deadlines throughout the run.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="e2e">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-covex"></i>COVEX</span><span><i class="sw line k-moon"></i>Mooncake</span><span><i class="sw line k-casc"></i>Confidence cascade</span><span><i class="sw line k-llf"></i>LLF</span></div>
+          <div class="fig-row">
+            <img class="zoomable" src="assets/fig/Fig06_b.svg" alt="Fraction of devices at or above each share of their target, 16 devices, three seeds. The target is met by 90 percent of device runs for COVEX, 50 percent for Mooncake, 38 percent for LLF and 2 percent for the confidence cascade.">
+            <img class="zoomable" src="assets/fig/Fig06_c.svg" alt="Fraction of devices at or above each share of their target, 32 devices, three seeds. The target is met by 39 percent of device runs for COVEX and none for the baselines. At least one on-time cloud response reaches 97 percent for COVEX, 52 percent for Mooncake, 50 percent for the confidence cascade and 31 percent for LLF.">
+          </div>
+        </div>
+        <div class="body">
+          <div class="tag">End-to-end</div>
+          <h3>Service per device</h3>
+          <p class="setting">16 and 32 devices, three seeds</p>
+          <p class="caption muted">(b,c) Fraction of devices whose on-time cloud response rate reaches at least the given share of the target of their query type, with 16 and 32 devices.</p>
+          <p>With 32 devices, at least half of the devices of each baseline receive no on-time cloud response, whereas nearly every device of COVEX receives one.</p>
+        </div>
+      </article>
+
+      <!-- 2 -->
+      <article class="card" data-cat="e2e">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-covex"></i>COVEX</span><span><i class="sw line k-moon"></i>Mooncake</span><span><i class="sw line k-casc"></i>Confidence cascade</span><span><i class="sw line k-llf"></i>LLF</span></div>
+          <div class="fig-row">
+            <img class="zoomable" src="assets/fig/Fig08_a.svg" alt="Gain over device-only as the fleet grows through 16, 20, 24 and 32 devices, mean of three seeds. COVEX 43.3, 53.3, 64.3, 84.3; Mooncake 23.7, 21.7, 10.0, 5.7; confidence cascade 10.3, 16.0, 7.0, 2.3; LLF 13.3 and then zero or slightly below.">
+            <img class="zoomable" src="assets/fig/Fig08_b.svg" alt="Median first-token time against fleet size on a log axis with lines at 1 and 3 seconds. COVEX 0.35 to 0.46 seconds; Mooncake 0.53, 1.48, 2.66 and 3.66 seconds; LLF 0.45 to 2.05 seconds; the confidence cascade 0.29 to about 159 seconds.">
+          </div>
+        </div>
+        <div class="body">
+          <div class="tag">End-to-end</div>
+          <h3>Scaling the fleet</h3>
+          <p class="setting">16 to 32 devices</p>
+          <p class="caption muted">(a,b) Gain over device-only responses and median first-token time as the fleet grows.</p>
+          <p>From 16 to 32 devices, the gain of COVEX nearly doubles, from 43 to 84 correct responses, whereas the gain of the best baseline falls from 24 to 6. The ratio widens from 1.8&times; to 15&times;.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>Each added device raises the prefill demand on an accelerator that is already oversubscribed. The first-token time of every baseline grows to several seconds within the first minutes of the run, and beyond 20 devices even Mooncake no longer improves meaningfully on the device-only configuration. Because COVEX books the uncached prefill of every request it admits, predictive admission observes the queue that the added devices create and rejects the queries that this queue would make late, which keeps the first-token time of COVEX below 1&nbsp;s at every fleet size. With a larger fleet, COVEX has more queries from which to select those that can still receive an on-time cloud response, and its gain grows while the gains of the baselines vanish.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3 -->
+      <article class="card" data-cat="robust">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-covex"></i>COVEX</span><span><i class="sw line k-moon"></i>Mooncake</span><span><i class="sw line k-casc"></i>Confidence cascade</span><span><i class="sw line k-llf"></i>LLF</span><span><i class="sw dot k-grey"></i>Deployed deadline</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/Fig08_c.svg" alt="Gain against recall deadlines of 1.5, 2.5, 3, 4 and 5 seconds with 16 devices, with a dotted line at the deployed 3 seconds. COVEX 39.3, 45.7, 43.3, 44.3, 45.0; Mooncake 21.0, 23.0, 23.7, 27.7, 32.7; LLF falls from 15.3 to 6.3; the confidence cascade rises from 9 to 11."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Robustness</div>
+          <h3>Deadline sensitivity</h3>
+          <p class="setting">16 devices, recall deadline 1.5&nbsp;s to 5&nbsp;s</p>
+          <p class="caption muted">(c) Gain across recall deadlines with 16 devices.</p>
+          <p>COVEX leads at every deadline, and its advantage is largest at the tightest deadline.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>The deadline of a query is set by the application that issues it. A recall query from a person waiting on a wearable assistant can tolerate several seconds, whereas the same query from a device that acts on its response may need it far sooner. Both COVEX and Mooncake reject queries that they predict will miss their deadlines, but their predictions differ in accuracy. At deadlines of 2.5&nbsp;s or less, only 8&ndash;16 of the 132 recall responses that Mooncake sends arrive in time, so its gain recovers only as the deadline loosens. Predictive admission in COVEX accounts for the evidence that the engine must rebuild before the query can be served. As the deadline tightens, COVEX therefore rejects more queries before they reach the accelerator, and it retains most of its gain at 1.5&nbsp;s.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4 -->
+      <article class="card" data-cat="robust">
+        <div class="plot">
+          <div class="legend"><span><i class="sw k-covex"></i>COVEX</span><span><i class="sw k-moon"></i>Mooncake</span><span><i class="sw k-casc"></i>Confidence cascade</span><span><i class="sw k-llf"></i>LLF</span><span><i class="sw k-grey"></i>No outage</span><span><i class="sw hatch"></i>Outage</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/Fig08_d.svg" alt="Paired bars of gain over device-only without (solid) and with (hatched) an outage, 20 devices, mean of two seeds. COVEX 51 and 43, Mooncake 31 and 29.5, confidence cascade 19 and 19.5, LLF 18 and 21.5."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Robustness</div>
+          <h3>Network outages</h3>
+          <p class="setting">20 devices, 14 recall devices disconnected for 300&nbsp;s, mean of two seeds</p>
+          <p class="caption muted">(d) Gain with 20 devices without and with an outage that disconnects 14 recall devices for 300&nbsp;s (mean of two seeds).</p>
+          <p>With the outage, COVEX gains 43 correct responses over the device-only configuration against 29.5 for Mooncake, compared with 51 and 31 without an outage.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>Mobile CPS devices occasionally lose connectivity, yet they continue to sense while offline. When coverage returns, devices that lost the network together reconnect together and upload their backlogs of sensor frames while new queries continue to arrive, which adds a burst of evidence prefill to the regular load of the accelerator. The scenario is emulated with 20 devices in a 14:4:2 mix of recall, alert, and assistance queries by disconnecting the 14 recall devices for 300&nbsp;s and reconnecting them at the same instant.</p>
+            <p>The baselines upload and serve this traffic in arrival order, so a query waits behind sensor frames that no pending query requires. In COVEX, each device sends its pending queries ahead of its backlog on the uplink, and predictive admission rejects the queries that the burst of evidence prefill would make late.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5 -->
+      <article class="card span2" data-cat="eff">
+        <div class="plot">
+          <div class="legend"><span><i class="sw k-covex"></i>COVEX</span><span><i class="sw k-moon"></i>Mooncake</span><span><i class="sw k-casc"></i>Confidence cascade</span><span><i class="sw k-llf"></i>LLF</span></div>
+          <div class="fig-row">
+            <img class="zoomable" src="assets/fig/Fig07_b.svg" alt="Stacked bars of prefill tokens by outcome, mean of three seeds. At 16 devices COVEX computes 5.05 million tokens, 89 percent on time. At 32 devices COVEX computes 5.25 million, 72 percent on time, 16 percent late or unused and 12 percent preparation; Mooncake 6.23, the confidence cascade 6.56 and LLF 6.34 million, 97 to 99 percent late or unused.">
+            <img class="zoomable" src="assets/fig/Fig07_c.svg" alt="Cache hit rate. At 16 devices COVEX 0.91, Mooncake 0.87, confidence cascade 0.80, LLF 0.87. At 32 devices COVEX 0.92, Mooncake 0.17, confidence cascade 0.67, LLF 0.52.">
+          </div>
+        </div>
+        <div class="body">
+          <div class="tag">Efficiency</div>
+          <h3>Accelerator efficiency</h3>
+          <p class="setting">16 and 32 devices, prefill tokens by outcome and cache hit rate</p>
+          <p class="caption muted">(b) Prefill tokens by outcome and (c) cache hit rate with 16 and 32 devices.</p>
+          <p>With 32 devices, every baseline spends between 97% and 99% of its prefill on responses that arrive late or remain unused. COVEX directs about 72% of its prefill to on-time responses and 12% to the preparation of evidence, computes fewer prefill tokens in total than any baseline, and serves 92% of prompt tokens from retained evidence, against 17% for Mooncake.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>A cloud accelerator shared by a fleet of CPS devices is a provisioned resource, and a deployment pays for every second of prefill it performs, whether or not the resulting response arrives in time. The prefill tokens that the engine computes are classified by outcome: an on-time response, a response that arrives late or that the device does not use, or the preparation of evidence ahead of a query. With 16 devices, the accelerator is less contended and every policy retains most of its evidence, yet COVEX wastes 8% of its prefill against 27% to 57% for the baselines.</p>
+            <p>The waste of the baselines grows with the fleet because each admitted query adds prefill to a queue that the accelerator can no longer drain before the deadline. Predictive admission in COVEX forwards a query only when it predicts the first token before the deadline. The counterfactual evidence planner prepares evidence only when the deficit-weighted timely value of the preparation exceeds its cost, and the preparation share is repaid through the cache hit rate, since evidence that remains warm serves later queries without a rebuild.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 6 -->
+      <article class="card" data-cat="robust">
+        <div class="plot">
+          <div class="legend"><span><i class="sw k-covex"></i>COVEX</span><span><i class="sw k-moon"></i>Mooncake</span><span><i class="sw k-casc"></i>Confidence cascade</span><span><i class="sw k-llf"></i>LLF</span><span><i class="sw k-grey"></i>Full memory</span><span><i class="sw hatch"></i>Half memory</span></div>
+          <div class="fig-row"><img class="zoomable column" src="assets/fig/FigE1_memory.svg" alt="Gain over device-only with 16 devices under full and halved cloud memory, mean of three seeds. COVEX 43.3 and 35.3, Mooncake 23.7 and 23.7, confidence cascade 10.3 and 7.3, LLF 13.3 and 13.3."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Robustness</div>
+          <h3>Memory pressure</h3>
+          <p class="setting">16 devices, KV-cache memory halved</p>
+          <p class="caption muted">Gain over device-only responses with 16 devices under full and halved cloud memory.</p>
+          <p>With half memory, the gain of COVEX falls from 43 to 35 correct responses, whereas that of Mooncake remains at 24. COVEX retains its lead, although the lead narrows from 19 to 11 correct responses.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>Operators often co-locate other models or tenants on the cloud accelerator, which reduces the memory available for the KV cache and hence for the evidence that COVEX keeps resident between queries. This condition is emulated by halving the GPU memory available for the KV cache. COVEX depends on memory more than the baselines do, because its gain rests on keeping the evidence of each device resident between queries. With half memory, more of this evidence is evicted and must be rebuilt before a recall query, which reduces the advantage of COVEX without removing it.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- 7 -->
+      <article class="card" data-cat="comp">
+        <div class="plot">
+          <div class="legend"><span><i class="sw k-covex"></i>Full memory</span><span><i class="sw hatch"></i>Half memory</span><span><i class="sw line k-moon"></i>Mooncake</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/Fig07_a.svg" alt="Gain with 32 devices, mean of three seeds, at full and halved memory. Base 43.3 and 39.7, plus evidence management 75.3 and 42.0, COVEX 84.3 and 53.7, eager warming 69.3 and 17.7. Mooncake reference 5.7 and 6.0."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Components</div>
+          <h3>Component analysis</h3>
+          <p class="setting">32 devices, full and halved cloud memory</p>
+          <p class="caption muted">(a) Gain with 32 devices as mechanisms are added, under full and halved memory, and with the planner replaced by eager warming. The orange line marks Mooncake.</p>
+          <p>With 32 devices, under full and halved cloud memory. The base scheduler admits a recall query when its predicted first-token time meets the deadline, defers it briefly when the prediction is close, caps the alert frames in flight, rejects histories beyond 32,768 tokens, and orders queries by risk and value, without managing evidence. At full memory, evidence management raises the gain from 43 to 75 correct responses, and predictive admission with uplink priority for pending queries raises it to 84. With halved memory, evidence management raises the gain only from 40 to 42, whereas predictive admission raises it to 54. Replacing the planner with eager warming of every device expected to query within 120&nbsp;s lowers the gain to 69 and 18.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>The mechanisms of COVEX are added in two steps. Evidence management adds warm-ahead materialization, deficit-weighted valuation, and the counterfactual evidence planner, and the complete COVEX further adds predictive admission with the residency belief and booking, and uplink priority for pending queries. Every variant exceeds the gain of Mooncake, which remains near 6 correct responses at both memory sizes.</p>
+            <p>Each mechanism contributes in the regime that it targets. With the full memory, the evidence that the planner prepares remains resident until the query that requires it arrives, so evidence management accounts for most of the gain. With the halved memory, the gain of COVEX depends instead on predictive admission with uplink priority, which withholds from the accelerator the queries whose first-token prediction, including the rebuild of their evidence, falls after the deadline.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="comp">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-grey"></i>Alert</span><span><i class="sw dash k-grey"></i>Assistance</span><span><i class="sw dot k-grey"></i>Recall</span></div>
+          <div class="fig-row">
+            <img class="zoomable" src="assets/fig/Fig07_d.svg" alt="Cumulative distribution of the absolute first-token prediction error of admitted queries with 32 devices, on a log axis. Median error 0.07 seconds for alerts, 0.12 seconds for assistance and 0.27 seconds for recall.">
+            <img class="zoomable column" src="assets/fig/FigD1_belief.svg" alt="Cumulative distribution of the residency-belief error as a fraction of the history, on a log axis, alerts solid and recall dotted. Median 0.0067 for alerts and 0.0061 for recall; about 11 percent of alerts have no error.">
+          </div>
+        </div>
+        <div class="body">
+          <div class="tag">Components</div>
+          <h3>Prediction accuracy</h3>
+          <p class="setting">32 devices, admitted queries</p>
+          <p class="caption muted">Absolute error of the predicted first-token time of admitted queries, and residency-belief error, with 32 devices.</p>
+          <p>The median first-token error ranges from 0.07&nbsp;s for alerts to 0.27&nbsp;s for recall, and the residency belief differs from the cached fraction that the engine reports by less than 1% of the history at the median. Alert values come from one instrumented run.</p>
+        </div>
+      </article>
+
+      <!-- 8 -->
+      <article class="card" data-cat="live">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-covex"></i>COVEX</span><span><i class="sw line k-moon"></i>Mooncake</span><span><i class="sw line k-grey"></i>Live</span><span><i class="sw dash k-grey"></i>Emulated</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/Fig06_d.svg" alt="Gain over device-only on the testbed (live, solid) and in emulation (dashed) at round-trip times of 20, 44.8 and 250 milliseconds with 16 devices, seed 4. COVEX live 56, 60, 58 and emulated 57, 55, 56; Mooncake live 29, 23, 30 and emulated 29, 29, 22."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Deployment</div>
+          <h3>Live deployment</h3>
+          <p class="setting">16 devices on the hardware testbed, seed 4</p>
+          <p class="caption muted">(d) Gain on the testbed and in the emulated harness across round-trip times, with 16 devices (seed 4).</p>
+          <p>At every round-trip time, each live result lies within the run-to-run variation of its emulated counterpart, and COVEX leads Mooncake by 27&ndash;37 correct responses on the testbed.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>Round-trip times of 20, 44.8, and 250&nbsp;ms span typical to tail Wi-Fi latency in prior measurements. Each live result lies at most 8 correct responses from its emulated counterpart, which validates the emulated harness. Even at the 99th-percentile Wi-Fi latency of 250&nbsp;ms, the gain of neither policy changes appreciably, because at current wireless latencies the shared accelerator rather than the network dominates the delay of a cloud response. Predictive admission, the residency belief, and booking all act on the queue at the accelerator, so the decisions that give COVEX its advantage carry over to the testbed largely unchanged.</p>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ======================= ADDITIONAL RESULTS ======================= -->
+<section id="additional">
+  <div class="container wide">
+    <p class="section-label">Additional Results</p>
+    <h2>Characterization and further analysis</h2>
+    <p class="muted" style="max-width:var(--measure)">Model-level measurements taken on a dedicated accelerator without contention from other devices, and further results from the evaluation.</p>
+
+    <div class="filters" role="group" aria-label="Filter additional results" data-target="extra-cards">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" type="button" data-filter="char" aria-pressed="false">Characterization</button>
+      <button class="chip" type="button" data-filter="eval" aria-pressed="false">Evaluation</button>
+    </div>
+
+    <div class="cards" id="extra-cards">
+
+      <article class="card" data-cat="char">
+        <div class="plot">
+          <div class="legend"><span><i class="sw k-device"></i>Device VLM (4B)</span><span><i class="sw k-cloud"></i>Cloud VLM (32B)</span><span><i class="sw tri"></i>Full history</span><span><i class="sw circ"></i>Recent window</span><span><i class="sw fcirc"></i>Warm</span></div>
+          <div class="fig-row">
+            <img class="zoomable" src="assets/fig/AppB_a.svg" alt="Accuracy on long-history recall queries. Device VLM 0.16 with the recent window and 0.41 with the full history; cloud VLM 0.26 and 0.54.">
+            <img class="zoomable" src="assets/fig/AppB_b.svg" alt="Accuracy against first-token time. Cloud VLM with cold full history 0.37 at 2.5 seconds and with a cold recent window 0.33 at 1.2 seconds; device VLM with cold full history 0.29 at 6.6 seconds, with a cold recent window 0.28 at 3.3 seconds and with a warm recent window 0.28 at 0.2 seconds. A dashed line marks the 3 second deadline.">
+          </div>
+        </div>
+        <div class="body">
+          <div class="tag">Characterization</div>
+          <h3>Evidence and latency</h3>
+          <p class="setting">Long-history recall queries, dedicated accelerator</p>
+          <p class="caption muted">(a) Accuracy on long-history recall queries with the recent window and with the full evidence. (b) Accuracy against first-token time.</p>
+          <p>The full evidence raises the accuracy of both models, and the device VLM with the full evidence surpasses the cloud VLM that is restricted to its recent window.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>For stateful queries, the evidence that a query reads therefore matters as much as the model that serves it. The value of the full evidence nevertheless depends on its residency. The configurations that read the full evidence attain the highest accuracy, yet cold evidence delays the first token beyond the recall deadline, whereas a warm recent window returns its first token well within it.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="char">
+        <div class="plot">
+                    <div class="fig-row"><img class="zoomable" src="assets/fig/AppB_c.svg" alt="Delay that a rebuild imposes on queued requests and the rebuild time. Monolithic prefill: delay about 13.6 seconds, rebuild 2.2 seconds. 2048-token pieces: 5.7 and 2.9 seconds. 1024-token pieces: 3.0 and 3.3 seconds."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Characterization</div>
+          <h3>Rebuild cost</h3>
+          <p class="setting">Delay imposed on queued requests, by prefill granularity</p>
+          <p class="caption muted">(c) Delay that a rebuild imposes on queued requests, by prefill granularity.</p>
+          <p>A monolithic prefill of long evidence delays every request queued behind it by several seconds. Dividing the prefill into smaller pieces reduces this delay at a modest increase in the duration of the rebuild itself.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>This is the delay that a cold rebuild imposes on the alert queries of other devices, and the reason COVEX warms evidence in bounded chunks, so that a single rebuild cannot occupy the accelerator for long and a remaining chunk can be withheld if conditions change.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="char">
+        <div class="plot">
+          <div class="legend"><span><i class="sw line k-device"></i>Device VLM (4B)</span><span><i class="sw line k-cloud"></i>Cloud VLM (32B)</span></div>
+          <div class="fig-row"><img class="zoomable" src="assets/fig/AppB_d.svg" alt="Alert average precision against the time remaining before the event, from 0.5 to 3 seconds. The cloud VLM is above the device VLM at every horizon, 0.72 against 0.62 at 0.5 seconds."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Characterization</div>
+          <h3>Alert precision before the event</h3>
+          <p class="setting">Nexar collision prediction, 0.5&nbsp;s to 3&nbsp;s before the event</p>
+          <p class="caption muted">(d) Alert average precision against the time remaining before the event.</p>
+          <p>The cloud VLM attains a higher precision than the device VLM at every horizon.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>The value of an alert query depends on how early the hazard is detected. The figure reports the average precision of both models as a function of the time remaining before the event. At 0.5&nbsp;s before the event, the cloud VLM reaches an average precision of 0.72 against 0.62 for the device VLM.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" data-cat="eval">
+        <div class="plot">
+          <div class="legend"><span><i class="sw whisker"></i>95% intervals</span></div>
+          <div class="fig-row"><img class="zoomable tall" src="assets/fig/AppC_all_a.svg" alt="Gain over device-only with 32 devices for COVEX and twelve baselines, mean of three seeds with 95 percent intervals. COVEX 84.3, Mooncake 5.7, confidence cascade 2.3, every other baseline between 0.0 and minus 1.3."></div>
+        </div>
+        <div class="body">
+          <div class="tag">Evaluation</div>
+          <h3>All baselines at 32 devices</h3>
+          <p class="setting">32 devices, mean of three seeds</p>
+          <p>COVEX gains 84 correct responses over the device-only configuration, Mooncake gains 6, and the confidence cascade gains 2. Every other baseline remains within about one response of the device-only configuration.</p>
+          <button class="more" type="button">Read more</button>
+          <div class="detail">
+            <p>At this fleet size the cloud responses of these baselines almost never arrive before the deadline, so the device response stands for nearly every query.</p>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TESTBED ======================= -->
+<section id="testbed" class="alt">
+  <div class="container">
+    <p class="section-label">Testbed</p>
+    <h2>Hardware deployment</h2>
+    <p>In practical deployment, each CPS device transmits its sensor frames and queries over a wireless uplink to a shared cloud server, where serialization, transport, and contention at the server introduce delays that the emulated harness models only analytically. To establish that the advantage of COVEX persists under these effects, it is deployed on a hardware testbed of 16 devices. Three Jetson AGX Orins issue recall, alert, and assistance queries, one type each, and 13 emulated devices on an A6000 workstation form the remainder of the fleet, all connected to the laboratory network through an Ethernet switch.</p>
+    <figure>
+      <div class="fig-frame scroll">
+        <img class="zoomable wide" src="assets/fig/testbed.png" style="width:100%" alt="Testbed diagram. Sixteen CPS devices, three Jetson AGX Orins for recall, alert and assistance and thirteen virtual clients on an A6000 GPU, connect through an Ethernet switch with links emulated via Mininet-WiFi to an H100 cloud server running the COVEX policy and a 32B VLM on the vLLM engine.">
+      </div>
+      <figcaption><b>Hardware testbed.</b> Three Jetson AGX Orins and 13 emulated devices on an A6000 workstation share the H100 server over an emulated wireless link.</figcaption>
+    </figure>
+    <p>Each device transmits the actual image bytes of its frames over the laboratory network to the H100 server, which runs COVEX and the cloud model, and uses its own response whenever the cloud response misses the deadline. Transport, queueing, cloud inference, and fallback are thus real, whereas each device response is taken from its measured profile on the Orin. To emulate a wireless link, each device delays its outgoing messages so that its round-trip time matches a target value, without limiting bandwidth. Emulating the link with Mininet-WiFi within CADET gave results within run-to-run variation.</p>
+    <p class="muted">CADET: Pragya Sharma, Brian Wang, and Mani Srivastava. &ldquo;CADET: A Modular Platform for Evaluating Distributed Cooperative Autonomy in Connected Autonomous Vehicles.&rdquo; ICRA 2026. <a href="https://github.com/nesl/cadet">github.com/nesl/cadet</a></p>
+  </div>
+</section>
+
+<!-- ======================= REPRODUCIBILITY ======================= -->
+<section id="reproducibility">
+  <div class="container">
+    <p class="section-label">Reproducibility</p>
+    <h2>Implementation and evaluation setup</h2>
+
+    <div class="notice">The implementation of COVEX, the emulation harness, the baseline policies, and the evaluation results will be released on this page.</div>
+
+    <h3>Implementation</h3>
+    <p>COVEX is implemented in about 10k lines of Python and runs as a separate process beside an unmodified vLLM 0.31.0 engine with prefix caching enabled. It interacts with the engine only through ordinary inference requests and the per-request telemetry that vLLM already exposes, such as the number of prompt tokens served from cache, which COVEX uses to correct the residency belief. The cloud model is Qwen3-VL-32B-Instruct, served on a single NVIDIA H100 NVL GPU (94&nbsp;GB VRAM, 2&times; 32-core AMD EPYC 9354). Each CPS device is a Jetson AGX Orin that runs Qwen3-VL-4B-Instruct as its on-device model. Each device reaches the server over an emulated 5G uplink of 13.6&nbsp;Mbit/s with a round-trip time of 44&nbsp;ms.</p>
+
+    <h3>Workloads</h3>
+    <table>
+      <thead><tr><th>Query type</th><th>Source</th><th>Deadline</th><th>Share of devices</th></tr></thead>
+      <tbody>
+        <tr><td>Recall (stateful, long horizon)</td><td><a href="https://ai.meta.com/research/publications/s-ember-a-large-scale-benchmark-for-streaming-egocentric-memory-retrieval/">S-EMBER</a></td><td class="num">3&nbsp;s</td><td class="num">40%</td></tr>
+        <tr><td>Alert (stateful, short episode)</td><td><a href="https://openaccess.thecvf.com/content/CVPR2025W/WAD/papers/Moura_Nexar_Dashcam_Collision_Prediction_Dataset_and_Challenge_CVPRW_2025_paper.pdf">Nexar collision prediction</a></td><td class="num">1&nbsp;s</td><td class="num">40%</td></tr>
+        <tr><td>Assistance (stateless)</td><td><a href="https://arxiv.org/abs/2506.04308">RefSpatial-Bench</a>, <a href="https://huggingface.co/datasets/xai-org/RealworldQA">RealWorldQA</a></td><td class="num">2&nbsp;s</td><td class="num">20%</td></tr>
+      </tbody>
+    </table>
+    <p>Gain counts correct recall and assistance responses delivered on time, minus that number in the device-only configuration. A recall response is on time if it completes within 3&nbsp;s, an assistance response if its first token arrives within 2&nbsp;s, and an alert response if its first token arrives within 1&nbsp;s. Alerts carry no per-query correctness label and are reported by their attainment.</p>
+    <p>Each run lasts 1,200&nbsp;s. Three workload seeds are used, each characterized by its load index, the prefill demand of the first three minutes relative to the prefill capacity of the accelerator. At 16 devices the load index exceeds 1 for all three seeds, which places the accelerator in the oversubscribed regime where scheduling determines how many queries receive an on-time cloud response.</p>
+
+    <h3>Baselines</h3>
+    <table>
+      <thead><tr><th>Family</th><th>Policies</th></tr></thead>
+      <tbody>
+        <tr><td>Datacenter serving</td><td>Mooncake, ECO-LLM with SLO-aware admission, FCFS, EDF with and without a feasibility check, LLF</td></tr>
+        <tr><td>KV-cache management</td><td>LMCache, KVFlow, AttentionStore</td></tr>
+        <tr><td>Device&ndash;cloud and streaming</td><td>Confidence cascade, SimpleStream, StreamScout</td></tr>
+      </tbody>
+    </table>
+    <p>Every baseline runs on the same engine, workload, and device responses as COVEX, and no baseline parameter is tuned for gain on the evaluation fleets. All policies share a budget of 1,200 GPU-seconds of priced engine work per run, and a query refused under this budget keeps the device response. COVEX never reaches this budget.</p>
+  </div>
+</section>
+
+<!-- ======================= CITATION ======================= -->
+<section id="citation" class="alt">
+  <div class="container">
+    <p class="section-label">Citation</p>
+    <h2>BibTeX</h2>
+    <pre class="bibtex"><button class="copy" id="copy-bib" type="button">Copy</button><code id="bibtex">@misc{sharma2026covex,
+  title  = {{COVEX}: Stateful Distributed Vision-Language Inference
+            for Mobile {CPS} Applications},
+  author = {Sharma, Pragya and Yang, Kang and Srivastava, Mani},
+  year   = {2026},
+  note   = {Manuscript under review}
+}</code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>Networked and Embedded Systems Laboratory, University of California, Los Angeles.</p>
+    <p>Contact: <a href="mailto:pragyasharma@ucla.edu">pragyasharma@ucla.edu</a></p>
+    <p>Last updated December 2026.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="panel">
+    <button class="close" type="button" aria-label="Close">&times;</button>
+    <div id="lightbox-content"></div>
+  </div>
+</div>
+
+<script src="assets/js/main.js?v=3"></script>
+</body>
+</html>
