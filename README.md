@@ -1,22 +1,34 @@
-# COVEX project page
+# COVEX: Stateful Distributed Vision-Language Inference for Mobile CPS Applications
 
-Static site (plain HTML, CSS and JavaScript) for the repository `nesl/covex-web`. Open `index.html` locally or serve the folder with GitHub Pages.
+Pragya Sharma, Kang Yang, Mani Srivastava
+Networked and Embedded Systems Laboratory, University of California, Los Angeles
 
-Pages URL: https://nesl.github.io/covex-web/
+**Project page:** https://nesl.github.io/covex-web/
+**Status:** Manuscript under review.
 
-## Files
-- `index.html`: the page.
-- `assets/css/style.css`: styles, with light and dark themes.
-- `assets/js/main.js`: result filters, the detail view, figure zoom, theme toggle, BibTeX copy button and section highlighting.
-- `assets/fig/`: figures.
-  - Plots are SVG, converted with `pdftocairo -svg` from the v4.16c paper panels (`figures/paper/selected_v4/panels`, branch `figs-v416-appendix`, commit ab26f998). Paper Figs. 6, 7 and 8 are `Fig06_*`, `Fig07_*` and `Fig08_*` (built in the repository as `Fig5_*`, `Fig7_*` and `Fig8_*`); Figs. D.1 and E.1 are `FigD1_belief` and `FigE1_memory`.
-  - `Fig01_teaser.svg` and `AppC_all_a.svg` (all baselines) were recompiled from their `.pgf` files without citations, with XeLaTeX and Libertinus Serif.
-  - `system.png`, `timing.png` and `testbed.png` are cropped from the paper. Replace them with the source exports if available.
-  - `og.png` is the link-preview image.
-- `.nojekyll`: tells GitHub Pages to serve the files as they are.
+COVEX is a scheduling framework that lets a fleet of mobile cyber-physical devices share one cloud-hosted vision-language model under strict deadlines. Each device answers every query with its own compact VLM, and the cloud model improves that answer only when its response arrives in time. COVEX jointly schedules query admission and the management of each device's cloud-held sensing history (its evidence), valuing every action by the timely improvement it brings over the device's own response. It runs beside an unmodified vLLM engine.
 
-## To change on release
-- Header buttons in `index.html`: replace `class="btn disabled" aria-disabled="true"` with `class="btn" href="..."` for Paper and Code.
-- The notice at the top of the Reproducibility section.
-- The venue line ("Manuscript under review") and the BibTeX entry, after acceptance.
-- `Last updated` in the footer.
+With 20 devices, COVEX attains 2.7× the gain in correct, on-time responses of the strongest of twelve stateful and stateless baselines, and its advantage widens as the fleet grows.
+
+## Contents
+
+- The project page, with the evaluation results, characterization measurements, and testbed description.
+- `assets/fig/`: all result figures shown on the page.
+
+The implementation of COVEX, the emulation harness, and the baseline policies will be released here.
+
+## Citation
+
+```bibtex
+@misc{sharma2026covex,
+  title  = {{COVEX}: Stateful Distributed Vision-Language Inference
+            for Mobile {CPS} Applications},
+  author = {Sharma, Pragya and Yang, Kang and Srivastava, Mani},
+  year   = {2026},
+  note   = {Manuscript under review}
+}
+```
+
+## Contact
+
+Pragya Sharma, pragyasharma@ucla.edu
